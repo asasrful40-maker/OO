@@ -1,0 +1,58 @@
+name: Build Debug APK
+
+on:
+  workflow_dispatch:          # Actions ট্যাব থেকে হাতে চালানোর জন্য
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    env:
+      # Gradle ক্লায়েন্ট JVM-এর মেমোরি (নিচে কেন লাগে ব্যাখ্যা দেওয়া আছে)
+      GRADLE_OPTS: "-Xmx2g -Dfile.encoding=UTF-8"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Gradle (wrapper থাকলে wrapper, না থাকলে 8.10.2)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ hashFiles('gradlew') != '' && 'wrapper' || '8.10.2' }}
+
+      - name: Gradle মেমোরি কনফিগার
+        run: |
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8
+          kotlin.daemon.jvmargs=-Xmx2g
+          org.gradle.workers.max=2
+          org.gradle.parallel=false
+          org.gradle.caching=true
+          EOF
+
+      - name: Debug APK বিল্ড
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew :app:assembleDebug --stacktrace
+          else
+            gradle :app:assembleDebug --stacktrace
+          fi
+
+      - name: APK আর্টফ্যাক্ট হিসেবে সেভ
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14

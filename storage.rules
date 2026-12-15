@@ -1,0 +1,42 @@
+rules_version = '2';
+
+// Mirrors the validation in VideoController@store, ProfileController@update and Admin\AdsController
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() { return request.auth != null; }
+    function userDoc() { return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data; }
+    function notBanned() { return signedIn() && userDoc().isBanned != true; }
+    function isAdmin() { return signedIn() && userDoc().isAdmin == true; }
+
+    // videos/{ownerUid}/{file}  - mp4 / mov / webm, max 100 MB
+    match /videos/{userId}/{file} {
+      allow read: if true;
+      allow create: if signedIn() && request.auth.uid == userId && notBanned()
+        && request.resource.size < 100 * 1024 * 1024
+        && request.resource.contentType.matches('video/(mp4|quicktime|webm)');
+      allow update: if false;
+      allow delete: if signedIn() && (request.auth.uid == userId || isAdmin());
+    }
+
+    // avatars/{ownerUid}/{file} - images, max 3 MB
+    match /avatars/{userId}/{file} {
+      allow read: if true;
+      allow create: if signedIn() && request.auth.uid == userId && notBanned()
+        && request.resource.size < 3 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow update: if false;
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+
+    // ads/{file} - admin only, mp4/webm/jpg/png/webp, max 50 MB
+    match /ads/{file} {
+      allow read: if true;
+      allow create: if isAdmin()
+        && request.resource.size < 50 * 1024 * 1024
+        && request.resource.contentType.matches('(video/(mp4|webm))|(image/(jpeg|png|webp))');
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+  }
+}

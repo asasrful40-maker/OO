@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Default language = Bengali, exactly the strings used by the Blade templates. -->
+<resources>
+    <string name="app_name" translatable="false">MyTok</string>
+
+    <!-- navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_chat">Chat</string>
+    <string name="nav_me">Me</string>
+    <string name="nav_admin">Admin</string>
+    <string name="nav_login">Log in</string>
+    <string name="menu_foryou">For You</string>
+    <string name="menu_following">Following</string>
+    <string name="logout">Log out</string>
+
+    <!-- common -->
+    <string name="loading">লোড হচ্ছে...</string>
+    <string name="retry">আবার চেষ্টা</string>
+    <string name="cancel">বাতিল</string>
+    <string name="send">পাঠান</string>
+    <string name="save">সেভ করুন</string>
+    <string name="delete">মুছুন</string>
+    <string name="confirm">নিশ্চিত?</string>
+    <string name="confirm_yes">হ্যাঁ</string>
+    <string name="load_more">আরও দেখুন</string>
+    <string name="choose_image">ছবি বেছে নিন</string>
+    <string name="choose_file">ফাইল বেছে নিন</string>
+    <string name="file_selected">ফাইল বাছাই হয়েছে ✓</string>
+
+    <!-- feed -->
+    <string name="empty_foryou">এখনো কোনো ভিডিও নেই।</string>
+    <string name="empty_following">যাদের ফলো করছেন তাদের কোনো ভিডিও নেই।</string>
+    <string name="comments_title">কমেন্ট</string>
+    <string name="comment_hint">কমেন্ট লিখুন...</string>
+    <string name="no_comments">এখনো কোনো কমেন্ট নেই।</string>
+    <string name="just_now">এইমাত্র</string>
+    <string name="share">Share</string>
+    <string name="sponsored">Sponsored</string>
+    <string name="learn_more">আরও জানুন</string>
+
+    <!-- login -->
+    <string name="login_tagline">ভিডিও দেখুন, শেয়ার করুন, বন্ধুদের সাথে চ্যাট করুন।</string>
+    <string name="google_continue">Google দিয়ে চালিয়ে যান</string>
+    <string name="browse_without_login">লগইন ছাড়াই ভিডিও দেখুন →</string>
+    <string name="err_google">গুগল লগইন ব্যর্থ হয়েছে, আবার চেষ্টা করুন।</string>
+    <string name="err_banned">আপনার অ্যাকাউন্ট ব্যান করা হয়েছে।</string>
+
+    <!-- profile -->
+    <string name="edit_profile_btn">প্রোফাইল এডিট</string>
+    <string name="edit_profile_title">প্রোফাইল এডিট</string>
+    <string name="follow">Follow</string>
+    <string name="following">Following</string>
+    <string name="followers">Followers</string>
+    <string name="likes">Likes</string>
+    <string name="message">Message</string>
+    <string name="hidden_badge">লুকানো</string>
+    <string name="name_label">নাম</string>
+    <string name="username_label">ইউজারনেম</string>
+    <string name="bio_label">বায়ো</string>
+    <string name="profile_updated">প্রোফাইল আপডেট হয়েছে।</string>
+
+    <!-- upload / video -->
+    <string name="upload_title">ভিডিও আপলোড করুন</string>
+    <string name="upload_file_label">ভিডিও ফাইল (MP4 / MOV / WebM, সর্বোচ্চ ১০০ MB)</string>
+    <string name="choose_video">ভিডিও বেছে নিন</string>
+    <string name="caption_label">ক্যাপশন</string>
+    <string name="caption_hint">ভিডিও সম্পর্কে কিছু লিখুন... #hashtag</string>
+    <string name="post">পোস্ট করুন</string>
+    <string name="uploading">আপলোড হচ্ছে</string>
+    <string name="upload_failed">আপলোড ব্যর্থ হয়েছে</string>
+    <string name="uploaded_ok">ভিডিও আপলোড হয়েছে!</string>
+    <string name="delete_video">ভিডিও মুছুন</string>
+    <string name="delete_video_confirm">ভিডিওটি মুছে ফেলবেন?</string>
+    <string name="video_deleted">ভিডিও মুছে ফেলা হয়েছে।</string>
+    <string name="video_fallback_title">ভিডিও</string>
+
+    <!-- chat -->
+    <string name="chat_title">মেসেজ</string>
+    <string name="no_convos">এখনো কোনো কথোপকথন নেই।</string>
+    <string name="new_chat">নতুন চ্যাট শুরু করুন</string>
+    <string name="message_hint">মেসেজ লিখুন...</string>
+
+    <!-- admin -->
+    <string name="admin_panel">🛠 Admin Panel</string>
+    <string name="admin_dashboard">ড্যাশবোর্ড</string>
+    <string name="admin_users">ইউজার</string>
+    <string name="admin_videos">ভিডিও</string>
+    <string name="admin_ads">বিজ্ঞাপন</string>
+    <string name="back_to_site">← সাইটে ফিরুন</string>
+    <string name="stat_users">মোট ইউজার</string>
+    <string name="stat_videos">মোট ভিডিও</string>
+    <string name="stat_likes">মোট লাইক</string>
+    <string name="stat_comments">মোট কমেন্ট</string>
+    <string name="stat_messages">মোট মেসেজ</string>
+    <string name="stat_views">মোট ভিউ</string>
+    <string name="stat_ad_impressions">অ্যাড ইমপ্রেশন</string>
+    <string name="stat_ad_clicks">অ্যাড ক্লিক</string>
+    <string name="top_videos">সবচেয়ে বেশি দেখা ভিডিও</string>
+    <string name="ad_performance">বিজ্ঞাপন পারফরম্যান্স</string>
+    <string name="new_users">নতুন ইউজার</string>
+    <string name="no_videos_admin">কোনো ভিডিও নেই।</string>
+    <string name="no_ads_dash">কোনো বিজ্ঞাপন নেই।</string>
+    <string name="user_mgmt">ইউজার ম্যানেজমেন্ট</string>
+    <string name="search_hint">নাম / ইমেইল / ইউজারনেম</string>
+    <string name="col_videos">ভিডিও</string>
+    <string name="col_followers">ফলোয়ার</string>
+    <string name="col_impressions">ইমপ্রেশন</string>
+    <string name="col_clicks">ক্লিক</string>
+    <string name="ban">ব্যান</string>
+    <string name="unban">আনব্যান</string>
+    <string name="admin_badge">অ্যাডমিন</string>
+    <string name="make_admin">অ্যাডমিন করুন</string>
+    <string name="remove_admin">অ্যাডমিন সরান</string>
+    <string name="user_banned_ok">ইউজার ব্যান হয়েছে।</string>
+    <string name="user_unbanned_ok">ইউজারের ব্যান তুলে নেওয়া হয়েছে।</string>
+    <string name="admin_updated">অ্যাডমিন অধিকার আপডেট হয়েছে।</string>
+    <string name="video_mgmt">ভিডিও ম্যানেজমেন্ট</string>
+    <string name="active">চালু</string>
+    <string name="hidden">লুকানো</string>
+    <string name="off">বন্ধ</string>
+    <string name="hide">লুকান</string>
+    <string name="show">দেখান</string>
+    <string name="video_hidden">ভিডিও লুকানো হয়েছে।</string>
+    <string name="video_shown">ভিডিও আবার চালু হয়েছে।</string>
+    <string name="confirm_delete_video">ভিডিও মুছে ফেলবেন?</string>
+    <string name="ad_mgmt">বিজ্ঞাপন ম্যানেজমেন্ট</string>
+    <string name="new_ad_btn">+ নতুন বিজ্ঞাপন</string>
+    <string name="new_ad">নতুন বিজ্ঞাপন</string>
+    <string name="edit_ad">বিজ্ঞাপন এডিট</string>
+    <string name="edit">এডিট</string>
+    <string name="no_ads">এখনো কোনো বিজ্ঞাপন নেই।</string>
+    <string name="confirm_delete_ad">বিজ্ঞাপন মুছবেন?</string>
+    <string name="ad_title_label">বিজ্ঞাপনের টাইটেল *</string>
+    <string name="advertiser_label">বিজ্ঞাপনদাতার নাম</string>
+    <string name="link_label">ক্লিক করলে যে লিংকে যাবে *</string>
+    <string name="media_label_new">ভিডিও বা ছবি *</string>
+    <string name="media_label_edit">ভিডিও বা ছবি (নতুন দিলে আগেরটা বদলে যাবে)</string>
+    <string name="media_hint">MP4 / WebM / JPG / PNG / WebP, সর্বোচ্চ ৫০ MB</string>
+    <string name="ad_active_label">বিজ্ঞাপন চালু থাকবে</string>
+    <string name="ad_added">বিজ্ঞাপন যোগ হয়েছে।</string>
+    <string name="ad_updated">বিজ্ঞাপন আপডেট হয়েছে।</string>
+    <string name="ad_deleted">বিজ্ঞাপন মুছে ফেলা হয়েছে।</string>
+    <string name="err_admin_only">শুধু অ্যাডমিনদের জন্য।</string>
+
+    <!-- errors (Laravel validation / abort messages) -->
+    <string name="err_not_found">পাওয়া যায়নি।</string>
+    <string name="err_forbidden">এই কাজের অনুমতি নেই।</string>
+    <string name="err_network">ইন্টারনেট সংযোগ পরীক্ষা করুন।</string>
+    <string name="err_unknown">কিছু একটা ভুল হয়েছে।</string>
+    <string name="err_self_follow">নিজেকে ফলো করা যাবে না।</string>
+    <string name="err_self_ban">নিজেকে ব্যান করা যাবে না।</string>
+    <string name="err_self_admin">নিজের অ্যাডমিন অধিকার বদলানো যাবে না।</string>
+    <string name="err_username_taken">এই ইউজারনেম আগে থেকেই নেওয়া হয়েছে।</string>
+    <string name="err_username_invalid">ইউজারনেমে শুধু অক্ষর, সংখ্যা, ড্যাশ ও আন্ডারস্কোর থাকতে পারে (সর্বোচ্চ ২৪)।</string>
+    <string name="err_name_required">নাম দিন (সর্বোচ্চ ৬০ অক্ষর)।</string>
+    <string name="err_video_required">একটি ভিডিও বেছে নিন।</string>
+    <string name="err_video_type">শুধু MP4, MOV বা WebM ভিডিও দেওয়া যাবে।</string>
+    <string name="err_video_size">ভিডিও সর্বোচ্চ ১০০ MB হতে পারবে।</string>
+    <string name="err_avatar_type">শুধু ছবি দেওয়া যাবে।</string>
+    <string name="err_avatar_big">ছবি সর্বোচ্চ ৩ MB হতে পারবে।</string>
+    <string name="err_ad_media">ভিডিও/ছবির ফাইল সঠিক নয় (সর্বোচ্চ ৫০ MB)।</string>
+    <string name="err_url_invalid">সঠিক লিংক দিন।</string>
+    <string name="err_title_required">টাইটেল দিন (সর্বোচ্চ ১২০ অক্ষর)।</string>
+    <string name="err_media_required">মিডিয়া ফাইল দিন।</string>
+</resources>

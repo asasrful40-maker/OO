@@ -1,0 +1,251 @@
+rules_version = '2';
+
+// =====================================================================================
+//  MyTok - Firestore security rules
+//
+//  These replace the Laravel server-side logic. Mapping:
+//    NotBanned middleware ........ notBanned()
+//    AdminMiddleware ............. isAdmin()
+//    policy checks in controllers  ownership checks below (resource.data.userId == uid())
+//    $table->unique(...) ......... deterministic document ids (likes, follows, usernames)
+//    Eloquent withCount() ........ denormalised counters, only changeable in lock-step with
+//                                  the document that justifies them (see likeCounterOk)
+// =====================================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------- helpers
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isAdmin() { return signedIn() && me().isAdmin == true; }
+    function notBanned() { return signedIn() && me().isBanned != true; }
+    function changedKeys() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // Equivalent of ADMIN_EMAIL in the Laravel .env.  <<< CHANGE THIS to your Google account >>>
+    function isBootstrapAdminEmail() {
+      return signedIn()
+          && request.auth.token.email_verified == true
+          && request.auth.token.email.lower() == 'admin@example.com';
+    }
+
+    // Laravel: 'username' => ['required','alpha_dash','max:24']
+    function validUsername(u) {
+      return u is string && u.size() >= 1 && u.size() <= 24 && u.matches('^[\\p{L}\\p{N}_-]+$');
+    }
+
+    function usernameClaim(lower) {
+      return /databases/$(database)/documents/usernames/$(lower);
+    }
+
+    // ---------------------------------------------------------------- users
+    match /users/{userId} {
+      allow read: if true;
+
+      allow create: if signedIn() && userId == uid()
+        && request.resource.data.keys().hasOnly(
+             ['name','nameLower','username','usernameLower','avatar','avatarPath','bio','isAdmin','isBanned','createdAt'])
+        && request.resource.data.isAdmin == false
+        && request.resource.data.isBanned == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 60
+        && validUsername(request.resource.data.username)
+        && request.resource.data.usernameLower == request.resource.data.username.lower()
+        && existsAfter(usernameClaim(request.resource.data.usernameLower))
+        && getAfter(usernameClaim(request.resource.data.usernameLower)).data.uid == uid();
+
+      allow update: if signedIn() && (
+        // 1) owner edits own profile (ProfileController@update)
+        ( userId == uid() && notBanned()
+          && changedKeys().hasOnly(['name','nameLower','username','usernameLower','avatar','avatarPath','bio'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 60
+          && validUsername(request.resource.data.username)
+          && request.resource.data.usernameLower == request.resource.data.username.lower()
+          && (request.resource.data.bio == null
+              || (request.resource.data.bio is string && request.resource.data.bio.size() <= 255))
+          && existsAfter(usernameClaim(request.resource.data.usernameLower))
+          && getAfter(usernameClaim(request.resource.data.usernameLower)).data.uid == uid() )
+        // 2) GoogleController: ADMIN_EMAIL gets promoted on login
+        || ( userId == uid() && isBootstrapAdminEmail()
+             && changedKeys().hasOnly(['isAdmin']) && request.resource.data.isAdmin == true )
+        // 3) Admin\UsersController: ban / admin toggles (never on yourself)
+        || ( isAdmin() && userId != uid() && changedKeys().hasOnly(['isBanned','isAdmin']) )
+      );
+
+      allow delete: if false;
+    }
+
+    // Private part of the profile (email). Laravel only showed it in the admin panel.
+    match /userPrivate/{userId} {
+      allow read: if signedIn() && (userId == uid() || isAdmin());
+      allow create: if signedIn() && userId == uid()
+        && request.resource.data.keys().hasOnly(['email','emailLower','createdAt'])
+        && request.resource.data.emailLower == request.auth.token.email.lower();
+      allow update, delete: if false;
+    }
+
+    // unique(username) -> one claim document per lower-cased username
+    match /usernames/{name} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == uid()
+        && name == name.lower()
+        && getAfter(/databases/$(database)/documents/users/$(uid())).data.usernameLower == name;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.uid == uid()
+        && getAfter(/databases/$(database)/documents/users/$(uid())).data.usernameLower != name;
+    }
+
+    // ---------------------------------------------------------------- videos
+    function likePath(videoId) {
+      return /databases/$(database)/documents/likes/$(request.auth.uid + '_' + videoId);
+    }
+    // likesCount may only move by +-1, and only together with the matching like document.
+    function likeCounterOk(videoId) {
+      let d = request.resource.data.likesCount - resource.data.likesCount;
+      return (d == 1  && !exists(likePath(videoId)) && existsAfter(likePath(videoId)))
+          || (d == -1 &&  exists(likePath(videoId)) && !existsAfter(likePath(videoId)));
+    }
+
+    match /videos/{videoId} {
+      // VideoController@show: visible if active, or you are the owner / an admin
+      allow read: if (resource.data.isActive == true && resource.data.ownerBanned == false)
+                  || (signedIn() && (resource.data.userId == uid() || isAdmin()));
+
+      allow create: if signedIn() && notBanned()
+        && request.resource.data.keys().hasOnly(
+             ['userId','caption','videoUrl','storagePath','views','likesCount','commentsCount','isActive','ownerBanned','createdAt'])
+        && request.resource.data.userId == uid()
+        && request.resource.data.views == 0
+        && request.resource.data.likesCount == 0
+        && request.resource.data.commentsCount == 0
+        && request.resource.data.isActive == true
+        && request.resource.data.ownerBanned == false
+        && request.resource.data.createdAt == request.time
+        && (request.resource.data.caption == null
+            || (request.resource.data.caption is string && request.resource.data.caption.size() <= 500))
+        && request.resource.data.videoUrl is string
+        && request.resource.data.storagePath.matches('^videos/' + uid() + '/.+');
+
+      allow update: if
+        // views: public, +1 only (VideoController@view)
+        ( changedKeys().hasOnly(['views']) && request.resource.data.views == resource.data.views + 1 )
+        // like counter: tied to likes/{uid}_{videoId}
+        || ( signedIn() && notBanned() && changedKeys().hasOnly(['likesCount']) && likeCounterOk(videoId) )
+        // comment counter: +-1
+        || ( signedIn() && notBanned() && changedKeys().hasOnly(['commentsCount'])
+             && request.resource.data.commentsCount >= 0
+             && (request.resource.data.commentsCount == resource.data.commentsCount + 1
+                 || request.resource.data.commentsCount == resource.data.commentsCount - 1) )
+        // moderation (Admin\VideosController@toggle, ban propagation)
+        || ( isAdmin() && changedKeys().hasOnly(['isActive','ownerBanned']) );
+
+      // VideoController@destroy (owner) + Admin\VideosController@destroy
+      allow delete: if signedIn() && (resource.data.userId == uid() || isAdmin());
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if signedIn() && notBanned()
+          && request.resource.data.keys().hasOnly(['userId','body','createdAt'])
+          && request.resource.data.userId == uid()
+          && request.resource.data.body is string
+          && request.resource.data.body.size() >= 1 && request.resource.data.body.size() <= 500
+          && request.resource.data.createdAt == request.time;
+        allow update: if false;
+        allow delete: if signedIn() && (
+             resource.data.userId == uid()
+          || isAdmin()
+          || get(/databases/$(database)/documents/videos/$(videoId)).data.userId == uid() );
+      }
+    }
+
+    // ---------------------------------------------------------------- likes  (id = {uid}_{videoId})
+    match /likes/{likeId} {
+      // get: probing the existence of *my own* like must work even when the document doesn't exist yet
+      allow get: if signedIn() && (likeId.matches('^' + uid() + '_.*') || isAdmin());
+      allow list: if signedIn() && (resource.data.userId == uid() || resource.data.videoOwnerId == uid() || isAdmin());
+      allow create: if signedIn() && notBanned()
+        && request.resource.data.keys().hasOnly(['userId','videoId','videoOwnerId','createdAt'])
+        && request.resource.data.userId == uid()
+        && likeId == uid() + '_' + request.resource.data.videoId
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.videoOwnerId ==
+             get(/databases/$(database)/documents/videos/$(request.resource.data.videoId)).data.userId;
+      allow update: if false;
+      allow delete: if signedIn() && (resource.data.userId == uid() || resource.data.videoOwnerId == uid() || isAdmin());
+    }
+
+    // ---------------------------------------------------------------- follows  (id = {followerId}_{followingId})
+    match /follows/{followId} {
+      allow read: if true;   // needed for public follower / following counts on profiles
+      allow create: if signedIn() && notBanned()
+        && request.resource.data.keys().hasOnly(['followerId','followingId','createdAt'])
+        && request.resource.data.followerId == uid()
+        && request.resource.data.followingId is string
+        && request.resource.data.followingId != uid()
+        && followId == uid() + '_' + request.resource.data.followingId
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.followerId == uid();
+    }
+
+    // ---------------------------------------------------------------- chats  (id = sorted "uidA_uidB")
+    match /chats/{chatId} {
+      allow read: if signedIn() && uid() in resource.data.participants;
+
+      allow create: if signedIn() && notBanned()
+        && chatId.split('_').size() == 2
+        && uid() in chatId.split('_')
+        && request.resource.data.participants.size() == 2
+        && request.resource.data.participants.hasAll(chatId.split('_'));
+
+      allow update: if signedIn() && notBanned()
+        && uid() in resource.data.participants
+        && request.resource.data.participants == resource.data.participants;
+
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if signedIn() && uid() in chatId.split('_');
+
+        allow create: if signedIn() && notBanned()
+          && uid() in chatId.split('_')
+          && request.resource.data.keys().hasOnly(['senderId','receiverId','body','createdAt','readAt'])
+          && request.resource.data.senderId == uid()
+          && request.resource.data.receiverId in chatId.split('_')
+          && request.resource.data.receiverId != uid()
+          && request.resource.data.body is string
+          && request.resource.data.body.size() >= 1 && request.resource.data.body.size() <= 2000
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.readAt == null;
+
+        // only the receiver may mark as read
+        allow update: if signedIn() && resource.data.receiverId == uid()
+          && changedKeys().hasOnly(['readAt'])
+          && request.resource.data.readAt == request.time;
+
+        allow delete: if false;
+      }
+    }
+
+    // ---------------------------------------------------------------- ads
+    match /ads/{adId} {
+      allow read: if resource.data.isActive == true || isAdmin();
+      allow create: if isAdmin();
+      allow update: if isAdmin()
+        // AdTrackingController@impression / @click : public, +1 only
+        || ( changedKeys().hasOnly(['impressions']) && resource.data.isActive == true
+             && request.resource.data.impressions == resource.data.impressions + 1 )
+        || ( changedKeys().hasOnly(['clicks'])
+             && request.resource.data.clicks == resource.data.clicks + 1 );
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------- admin dashboard (collection-group counts)
+    match /{path=**}/messages/{messageId} { allow read: if isAdmin(); }
+    match /{path=**}/comments/{commentId} { allow read: if isAdmin(); }
+  }
+}
